@@ -272,8 +272,20 @@ static vkimg_t *img_new(const tex_t *t, const vkfmt_t *f) {
             fli.viewFormatCount = nfl; }
         ci.flags &= ~(VkImageCreateFlags)VK_IMAGE_CREATE_EXTENDED_USAGE_BIT; if (nfl == 1) ci.flags &= ~(VkImageCreateFlags)VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
     }
+    // DM_VK_NO_FBC (start-up; bits): 1, colour attachments are made without the driver's framebuffer compression (Mali's AFBC), through VK_EXT_image_compression_control
+    // where the device has it, else by giving them storage usage (which Mali's driver does not compress); 2, always by the storage usage. On by default on Mali's own
+    // driver (gfx_vk_quirks.c): Blasphemous 2 on a Mali-G615 (r44p1) drew its lit background sprites with the red channel of their light at 0 (cyan) or the whole light at 0
+    // (black) for seconds at a time, while PanVK on the same device drew them right; DM_VK_UBWC=0 had not taken the compression away (a 1920x1080 RGBA8 target still took
+    // 9051968 bytes, not 8294400)
+    static int nofbc = -1; if (nofbc < 0) { const char *e = getenv("DM_VK_NO_FBC"); nofbc = e ? atoi(e) : 0; }
+    VkImageCompressionControlEXT icc = {VK_STRUCTURE_TYPE_IMAGE_COMPRESSION_CONTROL_EXT, NULL, VK_IMAGE_COMPRESSION_DISABLED_EXT, 0, NULL};
+    if (nofbc && im->aspect == VK_IMAGE_ASPECT_COLOR_BIT && !f->compressed && (ci.usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) {
+        if (V.has_icc && !(nofbc & 2)) { icc.pNext = ci.pNext; ci.pNext = &icc; }
+        else if (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) ci.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
+    }
     im->usage = ci.usage; im->cflags = ci.flags;
     VkResult r = vkCreateImage(V.dev, &ci, NULL, &im->img);
+    if (r && ci.pNext == &icc) { VKRED_ONCE(97, "an uncompressed colour image was refused (%d): made with the driver's compression", r); ci.pNext = icc.pNext; r = vkCreateImage(V.dev, &ci, NULL, &im->img); }
     if (r && f->compressed && (ci.usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) {   // the driver refused the attachment usage on a compressed image: as before, without it
         VKRED_ONCE(96, "compressed image format %#x refused colour-attachment usage (%d): created without it", d->format, r);
         ci.usage &= ~(VkImageUsageFlags)VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT; im->usage = ci.usage; r = vkCreateImage(V.dev, &ci, NULL, &im->img); }

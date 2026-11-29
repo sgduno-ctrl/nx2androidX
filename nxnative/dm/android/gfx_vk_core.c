@@ -351,6 +351,13 @@ void vk_init(void) {
     fdv.pNext = V.has_xfb ? (void *)&fxf : (void *)&fu8;
     t->pNext = V.has_divisor ? (VkBaseOutStructure *)&fdv : V.has_xfb ? (VkBaseOutStructure *)&fxf : (VkBaseOutStructure *)&fu8;
     VkPhysicalDeviceFeatures2 enf = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, ff.pNext, en};
+    // VK_EXT_image_compression_control: lets DM_VK_NO_FBC (gfx_vk_tex.c img_new) make colour images without the driver's framebuffer compression (Mali's AFBC)
+    static VkPhysicalDeviceImageCompressionControlFeaturesEXT ficc = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_COMPRESSION_CONTROL_FEATURES_EXT};
+    if (has_ext(ex, ne, "VK_EXT_image_compression_control") && non < 64) {
+        VkPhysicalDeviceFeatures2 q = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &ficc}; vkGetPhysicalDeviceFeatures2(V.pd, &q); ficc.pNext = NULL;
+        if (ficc.imageCompressionControl) { on[non++] = "VK_EXT_image_compression_control"; V.has_icc = 1; ficc.pNext = enf.pNext; enf.pNext = &ficc; }
+    }
+    VKLOG("image compression control: %s", V.has_icc ? "yes" : "no");
     float prio = 1;
     VkDeviceQueueCreateInfo qci = {VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, NULL, 0, V.qf, 1, &prio};
     VkDeviceCreateInfo dci = {VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &enf, 0, 1, &qci, 0, NULL, non, on, NULL};

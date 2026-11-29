@@ -65,6 +65,8 @@ void vk_quirks_init(VkPhysicalDevice pd, const VkPhysicalDeviceProperties *p) {
     VKLOG("driver %s (%s, id %d, info \"%s\"); quirks: %s", vk_driver_kind(), g->name[0] ? g->name : "no name", g->driver, g->info, list);
     if (g->driver == VK_DRIVER_ID_ARM_PROPRIETARY) {
         if (!getenv("DM_VK_UBWC")) { setenv("DM_VK_UBWC", "0", 0); VKLOG("Mali proprietary driver: DM_VK_UBWC defaulted to 0"); }
-        if (!getenv("DM_VK_RP")) { setenv("DM_VK_RP", "0", 0); VKLOG("Mali proprietary driver: DM_VK_RP defaulted to 0"); }
+        // DM_VK_RP stays at its default (render pass objects): dynamic rendering (DM_VK_RP=0) changed nothing in Blasphemous 2's colours there and took its frames from
+        // about 16 ms to about 25 ms. Colour attachments are made without AFBC instead (DM_VK_NO_FBC, gfx_vk_tex.c img_new)
+        if (!getenv("DM_VK_NO_FBC")) { setenv("DM_VK_NO_FBC", "1", 0); VKLOG("Mali proprietary driver: DM_VK_NO_FBC defaulted to 1"); }
     }
 }
