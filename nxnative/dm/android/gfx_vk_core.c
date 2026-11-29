@@ -156,6 +156,11 @@ void vk_init(void) {
     // against 22-27 ms here on Qualcomm's driver. A driver that does not load, or offers no Vulkan 1.3 GPU, leaves the system's
     const char *drv = getenv("DM_VK_DRIVER"); void *lib = NULL;
     if (drv && *drv) {
+        // PanVK on Android's kbase driver (faux123's builds) cleans the CPU cache of every imported dma-buf before each vkQueueSubmit ("dma-buf imports are not
+        // CPU-coherent; cleaning them before each submit (PANVK_KBASE_IMPORT_SYNC=0 disables)"). The zero-copy pools are such imports, hundreds of MB of them: Blasphemous 2
+        // on a Mali-G615 spent 20-30 ms of each frame in that submit's ioctls (84% of the replay thread's samples), 40 ms frames for 14 ms of GPU. The pools' written pages
+        // are cleaned here already (vk_pools_sync's dc cvac, on for ARM's vendor id, which PanVK reports too), so the driver's own pass is turned off unless asked for
+        if (!getenv("PANVK_KBASE_IMPORT_SYNC")) { setenv("PANVK_KBASE_IMPORT_SYNC", "0", 0); VKLOG("DM_VK_DRIVER: PANVK_KBASE_IMPORT_SYNC=0 (the replay cleans the pools' written pages itself)"); }
         Dl_info di; char dir[512] = "", dirs[520] = "";   // the APK's extracted libraries (mkapk.py: extractNativeLibs), where adrenotools finds its hooks
         if (dladdr((void *)vk_init, &di) && di.dli_fname && strrchr(di.dli_fname, '/')) {
             snprintf(dir, sizeof dir, "%.*s", (int)(strrchr(di.dli_fname, '/') - di.dli_fname), di.dli_fname); snprintf(dirs, sizeof dirs, "%s/", dir); }
@@ -1138,7 +1143,7 @@ static void dc_cvac_range(const void *addr, size_t len) {
 #if defined(__aarch64__)
     uintptr_t a = (uintptr_t)addr & ~(uintptr_t)63, e = ((uintptr_t)addr + len + 63) & ~(uintptr_t)63;
     for (; a < e; a += 64) __asm__ volatile("dc cvac, %0" :: "r"(a) : "memory");
-    __asm__ volatile("dsb ish" ::: "memory");
+    __asm__ volatile("dsb sy" ::: "memory");   // (to the point of coherency for a GPU outside the inner-shareable domain, as Linux's dcache_clean_poc)
 #else
     (void)addr; (void)len;
 #endif
