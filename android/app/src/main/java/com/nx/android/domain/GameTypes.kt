@@ -41,6 +41,12 @@ data class GameEntry(
      */
     val exportable: Boolean get() = pack != null && !isImported
 
+    /**
+     * Whether the game can be exported as an APK of its own. Unlike the folder export, an imported pack
+     * qualifies too: the APK is built from the pack wherever it lives, and the data is moved from its RomFS.
+     */
+    val apkExportable: Boolean get() = pack != null
+
     /** 卡片的稳定标识：导入的卡按自己的路径认，本地的卡按 title ID 认 */
     val key: String get() = imported?.path ?: titleId
 

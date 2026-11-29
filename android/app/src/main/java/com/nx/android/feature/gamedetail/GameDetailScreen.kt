@@ -664,7 +664,8 @@ private fun GameDetailScreen(lib: LibraryState, port: PortState,
                                 )
                             }
                             // 导出 APK：把这个移植变成一个可以自己安装的游戏（装不装由玩家决定）
-                            if (e.exportable) {
+                            // the APK export takes imported packs too (unlike the folder export above)
+                            if (e.apkExportable) {
                                 DropdownMenuItem(
                                     text = { Text(locale.str(R.string.lib_apk_export_action)) },
                                     leadingIcon = { Icon(Icons.Filled.Android, null, Modifier.size(18.dp)) },
