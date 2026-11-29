@@ -63,4 +63,8 @@ void vk_quirks_init(VkPhysicalDevice pd, const VkPhysicalDeviceProperties *p) {
         if (n >= sizeof list) n = sizeof list - 1;
     }
     VKLOG("driver %s (%s, id %d, info \"%s\"); quirks: %s", vk_driver_kind(), g->name[0] ? g->name : "no name", g->driver, g->info, list);
+    if (g->driver == VK_DRIVER_ID_ARM_PROPRIETARY) {
+        if (!getenv("DM_VK_UBWC")) { setenv("DM_VK_UBWC", "0", 0); VKLOG("Mali proprietary driver: DM_VK_UBWC defaulted to 0"); }
+        if (!getenv("DM_VK_RP")) { setenv("DM_VK_RP", "0", 0); VKLOG("Mali proprietary driver: DM_VK_RP defaulted to 0"); }
+    }
 }

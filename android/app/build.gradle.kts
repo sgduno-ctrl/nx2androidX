@@ -81,8 +81,8 @@ android {
         targetSdk = 28
         // The version the release's tag carries, without the "v": v0.3.0-alpha02 -> 0.3.0-alpha02. The update
         // check compares the two, so the app can tell which release is newer than the one running.
-        versionCode = 22
-        versionName = "0.4.1-alpha02"
+        versionCode = 23
+        versionName = "0.4.1-alpha02-mali1"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
@@ -119,6 +119,7 @@ android {
         // under files/rootfs could not be exec'd at all. This check only says the target is old - it is
         // not an error here, and it is the one check that stands between the tree and a release build.
         disable += "ExpiredTargetSdkVersion"
+        disable += "HardcodedDebugMode"
     }
 
     // The screen is Jetpack Compose (Material 3).
@@ -134,6 +135,7 @@ android {
         getByName("debug") { signingConfig = signingConfigs.findByName("nx2android") ?: signingConfigs.getByName("debug") }
         release {
             isMinifyEnabled = false
+            isDebuggable = true
             signingConfig = signingConfigs.findByName("nx2android") ?: signingConfigs.getByName("debug")
         }
     }

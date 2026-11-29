@@ -1717,6 +1717,7 @@ int dm_front_boot(const char *root, const char *internal, int32_t dpi, int32_t s
     snprintf(p, sizeof p, "%s/temp", internal); mkdir(p, 0700); setenv("DM_TEMP", p, 0);
     snprintf(p, sizeof p, "%s/shaders.dmsv", g_root); setenv("DM_VK_SHADERS", p, 0);
     snprintf(p, sizeof p, "%s/env.txt", g_root); env_file(p);
+    env_file("/sdcard/Android/data/com.nx.android/files/env.txt");
     // 上游一包一游戏，存档平铺在 internal；手机的一个进程装多个游戏，按 DM_GAME_ID（壳从启动参数设置，
     // 旧包的 env.txt 也可能带）分开——旧前端的布局，玩家的既有存档就在这些子目录里
     { const char *gid = getenv("DM_GAME_ID"); char sub[80] = "", q[800];
