@@ -63,6 +63,8 @@ class GameApkExportServiceImpl @Inject constructor(
         if (apk.exists()) return fail("exists")
         val romfs = if (game.romfsAt.isNotEmpty()) File(game.romfsAt) else File(game.pack, PortablePack.ROMFS)
         if (!romfs.isDirectory) return fail("no_romfs")
+        // the default folder (NX2A-Games) does not exist until the first export makes it
+        if (!targetDir.isDirectory && !targetDir.mkdirs()) return fail("the export folder could not be made: ${targetDir.absolutePath}")
 
         // the room: the APK in the player's folder, the data in the game's own directory
         if (freeBytes(targetDir) < GameApkExport.APK_LIMIT_WITH_DRIVER) return fail("no_space")
