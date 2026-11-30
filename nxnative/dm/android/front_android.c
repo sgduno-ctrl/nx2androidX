@@ -1703,9 +1703,8 @@ int dm_front_boot(const char *root, const char *internal, int32_t dpi, int32_t s
     g_host.vm = jvm; g_host.env = env; g_host.activity = activity; g_host.assets = assets;
     g_dpi = dpi;
     jclass activity_class = (*env)->GetObjectClass(env, activity);
-    if (activity_class) g_audio_menu_method = (*env)->GetMethodID(env, activity_class, "openAudioMenu", "()V");
-    if (activity_class) g_exit_method = (*env)->GetMethodID(env, activity_class, "exitGame", "()V");   // the pause menu's Exit game (menu_exit); absent in the standalone shell
-    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+    if (activity_class) { g_audio_menu_method = (*env)->GetMethodID(env, activity_class, "openAudioMenu", "()V"); if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env); }
+    if (activity_class) { g_exit_method = (*env)->GetMethodID(env, activity_class, "exitGame", "()V"); if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env); }   // the pause menu's Exit game (menu_exit); absent in the standalone shell
     if (activity_class) (*env)->DeleteLocalRef(env, activity_class);
     char p[700];
     snprintf(p, sizeof p, "%s/log.txt", g_root); char prev[720]; snprintf(prev, sizeof prev, "%s/log.prev.txt", g_root); rename(p, prev);
